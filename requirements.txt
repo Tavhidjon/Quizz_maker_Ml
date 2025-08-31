@@ -1,0 +1,7 @@
+PyPDF2
+ebooklib
+beautifulsoup4
+flask
+nltk
+scipy
+scikit-learn

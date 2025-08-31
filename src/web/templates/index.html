@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Quiz Generator</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            padding-top: 20px;
+            background-color: #f8f9fa;
+        }
+        .main-container {
+            max-width: 960px;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        .header {
+            margin-bottom: 30px;
+            text-align: center;
+            border-bottom: 1px solid #dee2e6;
+            padding-bottom: 20px;
+        }
+        .quiz-container, .analysis-container {
+            display: none;
+            margin-top: 30px;
+        }
+        .question-card {
+            margin-bottom: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0.25rem 0.5rem rgba(0, 0, 0, 0.1);
+        }
+        .loading {
+            text-align: center;
+            margin: 30px 0;
+            display: none;
+        }
+        .loading-spinner {
+            width: 3rem;
+            height: 3rem;
+        }
+        #fileUploadForm {
+            border: 2px dashed #dee2e6;
+            padding: 30px;
+            text-align: center;
+            border-radius: 8px;
+            margin-bottom: 30px;
+        }
+        .feature-icon {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: #0d6efd;
+        }
+        .tab-content {
+            padding: 20px 0;
+        }
+        .nav-tabs {
+            margin-bottom: 20px;
+        }
+        .analysis-section {
+            margin-bottom: 25px;
+            padding-bottom: 25px;
+            border-bottom: 1px solid #dee2e6;
+        }
+        .topic-badge {
+            margin-right: 5px;
+            margin-bottom: 5px;
+        }
+        .analysis-card {
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <div class="container main-container">
+        <div class="header">
+            <h1 class="display-5">Book Quiz Generator</h1>
+            <p class="lead">Upload a book and automatically generate quizzes or analyze its content using machine learning</p>
+        </div>
+
+        <div class="row">
+            <div class="col-md-12">
+                <form id="fileUploadForm">
+                    <div class="mb-3">
+                        <label for="bookFile" class="form-label">Choose a book file (PDF, EPUB, or TXT)</label>
+                        <input class="form-control" type="file" id="bookFile" accept=".pdf,.epub,.txt" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Upload Book</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Options Panel (appears after file upload) -->
+        <div id="optionsPanel" class="row" style="display: none;">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h5 class="card-title">What would you like to do with this book?</h5>
+                        
+                        <ul class="nav nav-tabs" id="bookActionTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active" id="quiz-tab" data-bs-toggle="tab" data-bs-target="#quiz-options" type="button" role="tab" aria-controls="quiz-options" aria-selected="true">Generate Quiz</button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link" id="analyze-tab" data-bs-toggle="tab" data-bs-target="#analyze-options" type="button" role="tab" aria-controls="analyze-options" aria-selected="false">Analyze Book</button>
+                            </li>
+                        </ul>
+                        
+                        <div class="tab-content" id="bookActionTabsContent">
+                            <div class="tab-pane fade show active" id="quiz-options" role="tabpanel" aria-labelledby="quiz-tab">
+                                <form id="quizOptionsForm">
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <label for="quizCount" class="form-label">Number of Questions</label>
+                                            <input type="number" class="form-control" id="quizCount" value="10" min="5" max="50">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label for="difficulty" class="form-label">Difficulty Level</label>
+                                            <select class="form-select" id="difficulty">
+                                                <option value="easy">Easy</option>
+                                                <option value="medium" selected>Medium</option>
+                                                <option value="hard">Hard</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-success">Generate Quiz</button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <div class="tab-pane fade" id="analyze-options" role="tabpanel" aria-labelledby="analyze-tab">
+                                <form id="analysisOptionsForm">
+                                    <div class="row mb-3">
+                                        <div class="col-md-12">
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="checkbox" value="" id="includeOpinion" checked>
+                                                <label class="form-check-label" for="includeOpinion">
+                                                    Include AI opinion about the book
+                                                </label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-primary">Analyze Book</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div id="loadingIndicator" class="loading">
+            <div class="spinner-border loading-spinner text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-2" id="loadingText">Processing book content...</p>
+        </div>
+
+        <!-- Results Containers -->
+        <div id="quizContainer" class="quiz-container">
+            <h2 class="mb-4">Generated Quiz</h2>
+            <div class="mb-4">
+                <button id="downloadQuizBtn" class="btn btn-outline-primary">Download Quiz</button>
+                <button id="resetBtn" class="btn btn-outline-secondary ms-2">Start Over</button>
+            </div>
+            <div id="quizQuestions"></div>
+        </div>
+
+        <div id="analysisContainer" class="analysis-container">
+            <h2 class="mb-4">Book Analysis</h2>
+            <button id="resetAnalysisBtn" class="btn btn-outline-secondary mb-4">Start Over</button>
+            
+            <div id="analysisContent">
+                <!-- Analysis content will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Global variables
+            let uploadedFilePath = null;
+            let quizFilePath = null;
+            let uploadedFileName = null;
+            
+            // Forms
+            const fileUploadForm = document.getElementById('fileUploadForm');
+            const quizOptionsForm = document.getElementById('quizOptionsForm');
+            const analysisOptionsForm = document.getElementById('analysisOptionsForm');
+            
+            // UI elements
+            const optionsPanel = document.getElementById('optionsPanel');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const loadingText = document.getElementById('loadingText');
+            const quizContainer = document.getElementById('quizContainer');
+            const quizQuestions = document.getElementById('quizQuestions');
+            const analysisContainer = document.getElementById('analysisContainer');
+            const analysisContent = document.getElementById('analysisContent');
+            const downloadQuizBtn = document.getElementById('downloadQuizBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const resetAnalysisBtn = document.getElementById('resetAnalysisBtn');
+
+            // Handle file upload
+            fileUploadForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const fileInput = document.getElementById('bookFile');
+                const file = fileInput.files[0];
+                
+                if (!file) {
+                    alert('Please select a file');
+                    return;
+                }
+                
+                const formData = new FormData();
+                formData.append('book', file);
+                
+                // Show loading
+                fileUploadForm.style.display = 'none';
+                loadingText.textContent = 'Uploading book...';
+                loadingIndicator.style.display = 'block';
+                
+                // Upload the file
+                fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    uploadedFilePath = data.file_path;
+                    uploadedFileName = data.filename;
+                    
+                    // Hide loading and show options
+                    loadingIndicator.style.display = 'none';
+                    optionsPanel.style.display = 'block';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error uploading file: ' + error.message);
+                    loadingIndicator.style.display = 'none';
+                    fileUploadForm.style.display = 'block';
+                });
+            });
+
+            // Handle quiz generation
+            quizOptionsForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                if (!uploadedFilePath) {
+                    alert('Please upload a book first');
+                    return;
+                }
+                
+                const quizCount = document.getElementById('quizCount').value;
+                const difficulty = document.getElementById('difficulty').value;
+                
+                const formData = new FormData();
+                formData.append('file_path', uploadedFilePath);
+                formData.append('quiz_count', quizCount);
+                formData.append('difficulty', difficulty);
+                
+                // Show loading
+                optionsPanel.style.display = 'none';
+                loadingText.textContent = 'Generating quiz questions...';
+                loadingIndicator.style.display = 'block';
+                
+                // Generate quiz
+                fetch('/generate_quiz', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    // Save quiz file path for download
+                    quizFilePath = data.quiz_file;
+                    
+                    // Render quiz questions
+                    renderQuiz(data.quiz);
+                    
+                    // Hide loading and show quiz
+                    loadingIndicator.style.display = 'none';
+                    quizContainer.style.display = 'block';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error generating quiz: ' + error.message);
+                    loadingIndicator.style.display = 'none';
+                    optionsPanel.style.display = 'block';
+                });
+            });
+
+            // Handle book analysis
+            analysisOptionsForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                if (!uploadedFilePath) {
+                    alert('Please upload a book first');
+                    return;
+                }
+                
+                const includeOpinion = document.getElementById('includeOpinion').checked;
+                
+                const formData = new FormData();
+                formData.append('file_path', uploadedFilePath);
+                formData.append('include_opinion', includeOpinion);
+                
+                // Show loading
+                optionsPanel.style.display = 'none';
+                loadingText.textContent = 'Analyzing book content...';
+                loadingIndicator.style.display = 'block';
+                
+                // Analyze book
+                fetch('/analyze_book', {
+                    method: 'POST',
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.error) {
+                        throw new Error(data.error);
+                    }
+                    
+                    // Render analysis
+                    renderAnalysis(data);
+                    
+                    // Hide loading and show analysis
+                    loadingIndicator.style.display = 'none';
+                    analysisContainer.style.display = 'block';
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Error analyzing book: ' + error.message);
+                    loadingIndicator.style.display = 'none';
+                    optionsPanel.style.display = 'block';
+                });
+            });
+
+            // Handle quiz download
+            downloadQuizBtn.addEventListener('click', function() {
+                if (quizFilePath) {
+                    window.location.href = '/download_quiz/quiz.json';
+                }
+            });
+
+            // Reset buttons
+            resetBtn.addEventListener('click', resetApp);
+            resetAnalysisBtn.addEventListener('click', resetApp);
+
+            function resetApp() {
+                // Reset UI
+                quizContainer.style.display = 'none';
+                analysisContainer.style.display = 'none';
+                optionsPanel.style.display = 'none';
+                fileUploadForm.style.display = 'block';
+                
+                // Clear form fields
+                document.getElementById('bookFile').value = '';
+                
+                // Clear global variables
+                uploadedFilePath = null;
+                quizFilePath = null;
+                uploadedFileName = null;
+                
+                // Clear content containers
+                quizQuestions.innerHTML = '';
+                analysisContent.innerHTML = '';
+            }
+
+            function renderQuiz(quiz) {
+                quizQuestions.innerHTML = '';
+                
+                // Check if quiz is empty
+                if (!quiz || quiz.length === 0) {
+                    quizQuestions.innerHTML = `
+                        <div class="alert alert-warning">
+                            No questions could be generated. The book may be too short or in an unsupported format.
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Add book title
+                const bookTitle = document.createElement('h3');
+                bookTitle.className = 'mb-4';
+                bookTitle.textContent = `Quiz for: ${uploadedFileName}`;
+                quizQuestions.appendChild(bookTitle);
+                
+                // Add info about the quiz
+                const quizInfo = document.createElement('p');
+                quizInfo.className = 'mb-4';
+                quizInfo.textContent = `Generated ${quiz.length} questions`;
+                quizQuestions.appendChild(quizInfo);
+                
+                // Add questions
+                quiz.forEach((question, index) => {
+                    const questionCard = document.createElement('div');
+                    questionCard.className = 'card question-card';
+                    
+                    let questionHtml = '';
+                    
+                    if (question.type === 'multiple_choice') {
+                        questionHtml = `
+                            <div class="card-header">
+                                <h5>Question ${index + 1} (Multiple Choice)</h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">${question.question}</p>
+                                <div class="list-group mt-3">
+                                    ${question.options.map((option, i) => `
+                                        <button type="button" class="list-group-item list-group-item-action ${i === question.answer_index ? 'list-group-item-success' : ''}">${option}${i === question.answer_index ? ' ✓' : ''}</button>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    } else if (question.type === 'true_false') {
+                        questionHtml = `
+                            <div class="card-header">
+                                <h5>Question ${index + 1} (True/False)</h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">${question.question}</p>
+                                <div class="list-group mt-3">
+                                    <button type="button" class="list-group-item list-group-item-action ${question.answer === true ? 'list-group-item-success' : ''}">True${question.answer === true ? ' ✓' : ''}</button>
+                                    <button type="button" class="list-group-item list-group-item-action ${question.answer === false ? 'list-group-item-success' : ''}">False${question.answer === false ? ' ✓' : ''}</button>
+                                </div>
+                            </div>
+                        `;
+                    } else if (question.type === 'fill_in_blank') {
+                        questionHtml = `
+                            <div class="card-header">
+                                <h5>Question ${index + 1} (Fill in the Blank)</h5>
+                            </div>
+                            <div class="card-body">
+                                <p class="card-text">${question.question}</p>
+                                <div class="mt-3">
+                                    <p><strong>Answer:</strong> ${question.answer}</p>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    questionCard.innerHTML = questionHtml;
+                    quizQuestions.appendChild(questionCard);
+                });
+            }
+
+            function renderAnalysis(analysis) {
+                analysisContent.innerHTML = '';
+                
+                // Check if analysis is empty
+                if (!analysis || Object.keys(analysis).length === 0) {
+                    analysisContent.innerHTML = `
+                        <div class="alert alert-warning">
+                            No analysis could be generated. The book may be too short or in an unsupported format.
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Add book title
+                const bookTitle = document.createElement('h3');
+                bookTitle.className = 'mb-4';
+                bookTitle.textContent = `Analysis for: ${uploadedFileName}`;
+                analysisContent.appendChild(bookTitle);
+                
+                // Text Statistics Section
+                if (analysis.text_statistics) {
+                    const statsSection = document.createElement('div');
+                    statsSection.className = 'analysis-section';
+                    
+                    statsSection.innerHTML = `
+                        <h4 class="mb-3">Text Statistics</h4>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <div class="card analysis-card">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">${analysis.text_statistics.word_count.toLocaleString()}</h5>
+                                        <p class="card-text">Words</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card analysis-card">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">${analysis.text_statistics.sentence_count.toLocaleString()}</h5>
+                                        <p class="card-text">Sentences</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="card analysis-card">
+                                    <div class="card-body text-center">
+                                        <h5 class="card-title">${analysis.text_statistics.average_sentence_length.toFixed(1)}</h5>
+                                        <p class="card-text">Avg. Sentence Length</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    analysisContent.appendChild(statsSection);
+                }
+                
+                // Readability Section
+                if (analysis.readability) {
+                    const readabilitySection = document.createElement('div');
+                    readabilitySection.className = 'analysis-section';
+                    
+                    readabilitySection.innerHTML = `
+                        <h4 class="mb-3">Readability</h4>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <div class="card analysis-card">
+                                    <div class="card-body">
+                                        <h5 class="card-title">Flesch Reading Ease: ${analysis.readability.flesch_reading_ease.toFixed(1)}</h5>
+                                        <p class="card-text">Reading Level: <strong>${analysis.readability.reading_level}</strong></p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <div class="card analysis-card">
+                                    <div class="card-body">
+                                        <p class="card-text mb-2">Average Sentence Length: ${analysis.readability.avg_sentence_length} words</p>
+                                        <p class="card-text">Average Syllables per Word: ${analysis.readability.avg_syllables_per_word}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    
+                    analysisContent.appendChild(readabilitySection);
+                }
+                
+                // Content Analysis Section
+                if (analysis.content_analysis) {
+                    const contentSection = document.createElement('div');
+                    contentSection.className = 'analysis-section';
+                    
+                    // Prepare the HTML for key topics
+                    let topicsHtml = '<p>No key topics identified</p>';
+                    if (analysis.content_analysis.key_topics && analysis.content_analysis.key_topics.length > 0) {
+                        topicsHtml = `
+                            <div class="mb-3">
+                                ${analysis.content_analysis.key_topics.map(topic => `
+                                    <span class="badge bg-primary topic-badge">${topic.name}</span>
+                                `).join('')}
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>Topic</th>
+                                            <th>Related Words</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${analysis.content_analysis.key_topics.slice(0, 5).map(topic => `
+                                            <tr>
+                                                <td>${topic.name}</td>
+                                                <td>${topic.related_words.join(', ')}</td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        `;
+                    }
+                    
+                    // Prepare the HTML for sentiment analysis
+                    let sentimentHtml = '';
+                    if (analysis.content_analysis.sentiment) {
+                        const sentiment = analysis.content_analysis.sentiment;
+                        const sentimentClass = sentiment.overall === 'positive' ? 'text-success' : 
+                                             sentiment.overall === 'negative' ? 'text-danger' : 'text-secondary';
+                        
+                        sentimentHtml = `
+                            <div class="card analysis-card">
+                                <div class="card-body">
+                                    <h5 class="card-title">Overall Sentiment: <span class="${sentimentClass}">${sentiment.overall}</span></h5>
+                                    <p class="card-text">Sentiment Score: ${sentiment.score}</p>
+                                    ${sentiment.distribution ? `
+                                        <div class="progress mt-3">
+                                            <div class="progress-bar bg-success" role="progressbar" style="width: ${sentiment.distribution.positive}%" 
+                                                aria-valuenow="${sentiment.distribution.positive}" aria-valuemin="0" aria-valuemax="100">
+                                                ${sentiment.distribution.positive}% Positive
+                                            </div>
+                                            <div class="progress-bar bg-secondary" role="progressbar" style="width: ${sentiment.distribution.neutral}%" 
+                                                aria-valuenow="${sentiment.distribution.neutral}" aria-valuemin="0" aria-valuemax="100">
+                                                ${sentiment.distribution.neutral}% Neutral
+                                            </div>
+                                            <div class="progress-bar bg-danger" role="progressbar" style="width: ${sentiment.distribution.negative}%" 
+                                                aria-valuenow="${sentiment.distribution.negative}" aria-valuemin="0" aria-valuemax="100">
+                                                ${sentiment.distribution.negative}% Negative
+                                            </div>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                        `;
+                    }
+                    
+                    // Assemble the content analysis section
+                    contentSection.innerHTML = `
+                        <h4 class="mb-3">Content Analysis</h4>
+                        <div class="row">
+                            <div class="col-md-7 mb-3">
+                                <div class="card analysis-card">
+                                    <div class="card-header">Key Topics</div>
+                                    <div class="card-body">
+                                        ${topicsHtml}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-5 mb-3">
+                                ${sentimentHtml}
+                            </div>
+                        </div>
+                    `;
+                    
+                    analysisContent.appendChild(contentSection);
+                }
+                
+                // Opinion Section
+                if (analysis.opinion) {
+                    const opinionSection = document.createElement('div');
+                    opinionSection.className = 'analysis-section';
+                    
+                    let opinionHtml = '';
+                    for (const [key, value] of Object.entries(analysis.opinion)) {
+                        opinionHtml += `<p><strong>${key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase())}:</strong> ${value}</p>`;
+                    }
+                    
+                    opinionSection.innerHTML = `
+                        <h4 class="mb-3">AI Book Opinion</h4>
+                        <div class="card">
+                            <div class="card-body">
+                                ${opinionHtml}
+                            </div>
+                        </div>
+                    `;
+                    
+                    analysisContent.appendChild(opinionSection);
+                }
+            }
+        });
+    </script>
+</body>
+</html>
